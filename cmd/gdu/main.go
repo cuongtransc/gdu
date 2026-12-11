@@ -72,6 +72,8 @@ func init() {
 		"Use apparent size of git-annex'ed files in case files are not present locally (real usage is zero)",
 	)
 	flags.BoolVarP(&af.NoCross, "no-cross", "x", false, "Do not cross filesystem boundaries")
+	flags.BoolVar(&af.CrossNetwork, "cross-network", false,
+		"Scan network mounts (NFS, SMB, sshfs, ...) nested below the scanned path; skipped by default")
 	flags.BoolVar(&af.Profiling, "enable-profiling", false, "Enable collection of profiling data and provide it on http://localhost:6060/debug/pprof/")
 
 	flags.StringVarP(&af.DbPath, "db", "D", "", "Store analysis in database (*.sqlite for SQLite, *.badger for BadgerDB)")

@@ -60,6 +60,8 @@ is not so huge.
 
 **-x**, **\--no-cross**\[=false\] Do not cross filesystem boundaries
 
+**\--cross-network**\[=false\] Scan network mounts (NFS, SMB, sshfs, ...) nested below the scanned path; skipped by default
+
 **-H**, **\--no-hidden**\[=false\] Ignore hidden directories (beginning with dot)
 
 **-L**, **\--follow-symlinks**\[=false\] Follow symlinks for files, i.e. show the

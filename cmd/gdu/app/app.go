@@ -80,6 +80,7 @@ type Flags struct {
 	NoProgress         bool     `yaml:"no-progress"`
 	NoUnicode          bool     `yaml:"no-unicode"`
 	NoCross            bool     `yaml:"no-cross"`
+	CrossNetwork       bool     `yaml:"cross-network"`
 	NoHidden           bool     `yaml:"no-hidden"`
 	NoDelete           bool     `yaml:"no-delete"`
 	NoViewFile         bool     `yaml:"no-view-file"`
@@ -187,6 +188,7 @@ type Sorting struct {
 // App defines the main application
 type App struct {
 	Writer      io.Writer
+	ErrWriter   io.Writer // notices; os.Stderr when nil
 	TermApp     common.TermApplication
 	Screen      tcell.Screen
 	Getter      device.DevicesInfoGetter
@@ -281,6 +283,7 @@ func (a *App) Run() error {
 	if err := a.setNoCross(path); err != nil {
 		return err
 	}
+	a.skipNetworkMounts(path)
 
 	if err := a.setScanTimeout(ui); err != nil {
 		return err
@@ -612,6 +615,46 @@ func (a *App) setNoCross(path string) error {
 		a.Flags.IgnoreDirs = append(a.Flags.IgnoreDirs, paths...)
 	}
 	return nil
+}
+
+// skipNetworkMounts ignores network mounts nested below path unless
+// --cross-network is set. A mount table that cannot be read leaves the scan as it was.
+func (a *App) skipNetworkMounts(path string) {
+	if a.Flags.CrossNetwork || a.Flags.NoCross {
+		return
+	}
+	mounts, err := a.Getter.GetMounts()
+	if err != nil {
+		log.Printf("Not checking for network mounts: %s", err)
+		return
+	}
+
+	// The scan walks below absPath; the mount table lists real paths
+	// (e.g. /tmp is /private/tmp on macOS).
+	absPath, err := filepath.Abs(path)
+	if err != nil {
+		log.Printf("Not checking for network mounts: %s", err)
+		return
+	}
+	realPath, err := filepath.EvalSymlinks(absPath)
+	if err != nil {
+		realPath = absPath
+	}
+
+	errWriter := a.ErrWriter
+	if errWriter == nil {
+		errWriter = os.Stderr
+	}
+	for _, mount := range device.GetNestedNetworkMounts(realPath, mounts) {
+		rel, err := filepath.Rel(realPath, mount.MountPoint)
+		if err != nil {
+			continue
+		}
+		ignored := filepath.Join(absPath, rel)
+		a.Flags.IgnoreDirs = append(a.Flags.IgnoreDirs, ignored)
+		log.Printf("Ignoring network mount: %s (%s)", ignored, mount.Fstype)
+		fmt.Fprintf(errWriter, "gdu: skipped network mount: %s (%s); --cross-network to include\n", ignored, mount.Fstype)
+	}
 }
 
 func (a *App) runAction(ui UI, path string) error {
