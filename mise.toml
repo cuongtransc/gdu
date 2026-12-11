@@ -118,6 +118,29 @@ run = "golangci-lint fmt -c .golangci.yml"
 description = "Gate before claiming done: lint + test (read-only)"
 depends = ["lint", "test"]
 
+# The pre-commit gate. `ci` runs the whole suite, which the machine's CI router
+# keeps off macOS; this runs lint plus the tests of packages whose Go files are
+# staged (in the hook) or changed against HEAD (by hand).
+[tasks."ci:fast"]
+description = "Pre-commit gate: lint + tests of changed Go packages (read-only)"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+golangci-lint run -c .golangci.yml
+if [ -n "${GDU_PRECOMMIT:-}" ]; then
+  changed=$(git diff --cached --name-only --diff-filter=ACMR -- '*.go')
+else
+  changed=$(git diff HEAD --name-only --diff-filter=ACMR -- '*.go')
+fi
+pkgs=$(printf '%s\n' "$changed" | grep . | while read -r f; do echo "./$(dirname "$f")"; done | sort -u) || true
+if [ -z "$pkgs" ]; then
+  echo "ci:fast: no changed Go packages"
+  exit 0
+fi
+echo "ci:fast: go test" $pkgs
+go test $pkgs
+'''
+
 # --- Setup -----------------------------------------------------------------
 
 [tasks.setup]
@@ -138,7 +161,7 @@ fi
 echo
 echo 'Setup complete. Next:'
 echo '  mise run dev     run gdu from source'
-echo '  mise run ci      the gate, also runs on pre-commit'
+echo '  mise run ci      the full gate (pipeline; ci:fast runs on pre-commit)'
 """
 
 # --- Housekeeping ----------------------------------------------------------
