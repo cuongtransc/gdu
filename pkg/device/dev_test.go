@@ -71,3 +71,35 @@ func TestSortByUsedSize(t *testing.T) {
 	assert.Equal(t, "yyy", devices[1].Name)
 	assert.Equal(t, "xxx", devices[2].Name)
 }
+
+func TestGetNestedNetworkMounts(t *testing.T) {
+	mounts := Devices{
+		{MountPoint: "/home/u", Fstype: "nfs"},               // the scanned path itself
+		{MountPoint: "/home/u/OrbStack", Fstype: "nfs"},      // nested network mount
+		{MountPoint: "/home/u/nas", Fstype: "smbfs"},         // nested network mount
+		{MountPoint: "/home/u/remote", Fstype: "fuse.sshfs"}, // nested FUSE network mount
+		{MountPoint: "/home/u/data", Fstype: "apfs"},         // nested local mount
+		{MountPoint: "/home/uxx/share", Fstype: "nfs"},       // sibling sharing a prefix
+		{MountPoint: "/mnt/share", Fstype: "nfs4"},           // outside the path
+	}
+
+	nested := GetNestedNetworkMounts("/home/u", mounts)
+
+	paths := make([]string, 0, len(nested))
+	for _, m := range nested {
+		paths = append(paths, m.MountPoint)
+	}
+	assert.Equal(t, []string{"/home/u/OrbStack", "/home/u/nas", "/home/u/remote"}, paths)
+}
+
+func TestGetNestedNetworkMountsFromRoot(t *testing.T) {
+	mounts := Devices{
+		{MountPoint: "/", Fstype: "apfs"},
+		{MountPoint: "/mnt/share", Fstype: "cifs"},
+	}
+
+	nested := GetNestedNetworkMounts("/", mounts)
+
+	assert.Len(t, nested, 1)
+	assert.Equal(t, "/mnt/share", nested[0].MountPoint)
+}

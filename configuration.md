@@ -80,6 +80,13 @@ Do not show progress in non-interactive mode
 
 Do not cross filesystem boundaries
 
+#### `cross-network`
+
+Scan network mounts (NFS, SMB, AFP, WebDAV, 9p, sshfs, rclone) nested below the scanned path.
+By default they are skipped, with one line on stderr per skipped mount: every file there is a
+network round trip, and its size is not usage of the scanned disk. A path given on the command
+line is always scanned, even when it is itself a network mount.
+
 #### `no-hidden`
 
 Ignore hidden directories (beginning with dot)

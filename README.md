@@ -43,6 +43,7 @@ Flags:
       --archive-browsing              Enable browsing of zip/jar/tar archives (tar, tar.gz, tar.bz2, tar.xz)
       --collapse-path                 Collapse single-child directory chains
       --config-file string            Read config from file (default is $HOME/.gdu.yaml)
+      --cross-network                 Scan network mounts (NFS, SMB, sshfs, ...) nested below the scanned path; skipped by default
   -D, --db string                     Store analysis in database (*.sqlite for SQLite, *.badger for BadgerDB)
       --dedup-dirs                    Count directories reachable via multiple paths (firmlinks, bind mounts, hard-linked dirs) only once
       --depth int                     Show directory structure up to specified depth in non-interactive mode (0 means the flag is ignored)
